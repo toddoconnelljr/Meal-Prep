@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Meal Prep Calendar</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #181818;
+    --surface2: #222222;
+    --accent: #c8f548;
+    --accent2: #f5a623;
+    --text: #f0f0f0;
+    --muted: #888;
+    --border: #2a2a2a;
+    --lift-bg: #141f05;
+    --rest-bg: #0d0d1f;
+    --lift-border: #c8f548;
+    --rest-border: #5a7aff;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 28px 24px;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.2rem;
+    letter-spacing: 4px;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.78rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-top: 5px;
+  }
+
+  .macro-strip {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .macro-pill {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    min-width: 72px;
+  }
+
+  .macro-pill span {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 1rem;
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* ── GENERATE BUTTON ── */
+  .generate-btn {
+    background: var(--accent);
+    color: #0f0f0f;
+    border: none;
+    padding: 16px 32px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 3px;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    width: 100%;
+    margin-bottom: 28px;
+  }
+
+  .generate-btn:hover { background: #d4ff55; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(200,245,72,0.2); }
+  .generate-btn:active { transform: translateY(0); }
+  .generate-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* ── LOADING ── */
+  .loading {
+    text-align: center;
+    padding: 70px 20px;
+    display: none;
+  }
+
+  .spinner {
+    width: 44px; height: 44px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+    margin: 0 auto 18px;
+  }
+
+  .loading-text { color: var(--muted); font-size: 0.9rem; letter-spacing: 1px; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    text-align: center;
+    padding: 70px 20px;
+    color: var(--muted);
+  }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+  .empty-state p { font-size: 0.9rem; line-height: 1.6; max-width: 320px; margin: 0 auto; }
+
+  /* ── WEEK LABEL ── */
+  .week-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+
+  /* ── CALENDAR GRID ── */
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+
+  .day-card {
+    border-radius: 10px;
+    padding: 14px 11px 48px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    position: relative;
+    min-height: 340px;
+    transition: transform 0.15s;
+  }
+
+  .day-card:hover { transform: translateY(-3px); }
+  .day-card.lift-day { background: var(--lift-bg); border-color: var(--lift-border); }
+  .day-card.rest-day { background: var(--rest-bg); border-color: var(--rest-border); }
+
+  .day-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.15rem;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+
+  .day-type-badge {
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    display: inline-block;
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+
+  .lift-day .day-type-badge { background: var(--accent); color: #0f0f0f; }
+  .rest-day .day-type-badge { background: var(--rest-border); color: #fff; }
+
+  .meal-block {
+    margin-bottom: 9px;
+    padding: 8px 9px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 6px;
+    border-left: 2px solid;
+  }
+
+  .lift-day .meal-block { border-left-color: var(--accent); }
+  .rest-day .meal-block { border-left-color: var(--rest-border); }
+
+  .snack-block {
+    background: rgba(245,166,35,0.06) !important;
+    border-left-color: var(--accent2) !important;
+  }
+
+  .snack-block .meal-label { color: var(--accent2); }
+  .snack-block .meal-macros b { color: var(--accent2); }
+
+  .meal-label {
+    font-size: 0.58rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+
+  .meal-name {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.35;
+    margin-bottom: 4px;
+  }
+
+  .meal-macros {
+    font-size: 0.58rem;
+    color: var(--muted);
+  }
+
+  .meal-macros b { color: var(--accent); }
+
+  .day-totals {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    padding: 9px 11px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.62rem;
+    color: var(--muted);
+    background: rgba(0,0,0,0.2);
+    border-radius: 0 0 10px 10px;
+  }
+
+  .day-totals b { color: var(--accent); font-size: 0.7rem; }
+
+  /* ── SECTION CARDS ── */
+  .section-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .section-card h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.9rem;
+    letter-spacing: 2px;
+    margin-bottom: 18px;
+  }
+
+  .section-card.grocery h2 { color: var(--accent); }
+  .section-card.prep h2 { color: var(--accent2); }
+
+  /* ── GROCERY ── */
+  .grocery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 20px;
+  }
+
+  .grocery-category h3 {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .grocery-item {
+    font-size: 0.82rem;
+    color: var(--text);
+    padding: 4px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .grocery-item::before {
+    content: '';
+    width: 5px; height: 5px;
+    background: var(--accent);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── PREP SCHEDULE ── */
+  .prep-row {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 14px;
+    align-items: flex-start;
+    padding: 14px;
+    background: rgba(245,166,35,0.05);
+    border-radius: 8px;
+    border-left: 3px solid var(--accent2);
+  }
+
+  .prep-day {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.95rem;
+    letter-spacing: 1px;
+    color: var(--accent2);
+    min-width: 130px;
+    padding-top: 1px;
+  }
+
+  .prep-tasks {
+    font-size: 0.83rem;
+    color: var(--text);
+    line-height: 1.7;
+  }
+
+  /* ── DOWNLOAD BUTTON ── */
+  .download-btn {
+    background: transparent;
+    color: var(--accent);
+    border: 1.5px solid var(--accent);
+    padding: 14px 32px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.25rem;
+    letter-spacing: 2px;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.2s;
+    width: 100%;
+    margin-top: 4px;
+  }
+
+  .download-btn:hover {
+    background: var(--accent);
+    color: #0f0f0f;
+    box-shadow: 0 8px 24px rgba(200,245,72,0.15);
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1100px) {
+    .calendar-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (max-width: 700px) {
+    .calendar-grid { grid-template-columns: repeat(2, 1fr); }
+    h1 { font-size: 2.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>WEEKLY MEAL PREP</h1>
+    <div class="subtitle">Body Recomp · Split Prep System · Mon–Thu + Sat Lift</div>
+  </div>
+  <div class="macro-strip">
+    <div class="macro-pill">Calories<span>~2,650</span></div>
+    <div class="macro-pill">Protein<span>165–170g</span></div>
+    <div class="macro-pill">Carbs<span>270–300g</span></div>
+    <div class="macro-pill">Fat<span>70–80g</span></div>
+  </div>
+</div>
+
+<button class="generate-btn" id="generateBtn" onclick="generatePlan()">⚡ GENERATE THIS WEEK'S PLAN</button>
+
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loadingText">Stocking the pantry...</div>
+</div>
+
+<div id="calendarContainer">
+  <div class="empty-state">
+    <div class="icon">🥗</div>
+    <p>Hit <strong style="color:var(--accent)">Generate</strong> to build your fully personalized meal prep calendar for the week — meals, macros, grocery list, and prep schedule included.</p>
+  </div>
+</div>
+
+<div id="groceryContainer"></div>
+<div id="prepContainer"></div>
+<div id="downloadContainer"></div>
+
+<script>
+const PROMPT = `You are a meal prep and nutrition assistant. Generate a complete 7-day meal plan for this user.
+
+USER PROFILE:
+- 22 y/o male, 6'0", 190 lbs, ~20% body fat, ~152 lbs lean mass
+- Goal: Body recomp (lose fat, build muscle simultaneously)
+- Daily targets: ~2,650 cal | ~165–170g protein | ~270–300g carbs | ~70–80g fat
+- LIFT DAYS (Mon, Tue, Wed, Thu, Sat): carbs ~295–310g, fat ~68–72g, cals ~2,650
+- REST DAYS (Fri, Sun): carbs ~255–265g, fat ~75–82g, cals ~2,650
+- Meal structure: Breakfast + Lunch + Dinner + 1–2 Snacks per day
+- Simple, easy to cook meals. No eating out.
+
+APPROVED FOODS:
+- Proteins: chicken BREAST (not thighs), ground beef, steak, ground turkey, eggs, cold cuts, feta cheese. NO seafood. NO greek yogurt. NO cottage cheese.
+- Carbs: white rice, sweet potato, regular potato, bread, pasta. NO oats. NO brown rice.
+- Veggies: onions, broccoli, spinach only. Nothing exotic.
+- Fruits: apples, bananas, berries.
+- Fats: avocado, olive oil, nuts (almonds, cashews), nut butters (peanut butter, almond butter), cheese.
+
+BREAKFAST RULES (keep it very simple and quick — 5 min or less):
+- Eggs only (scrambled, fried, or hard boiled). No yogurt. No cottage cheese.
+- Examples: "2 scrambled eggs + 2 slices toast", "3 fried eggs + banana", "2 hard boiled eggs + apple"
+- Breakfast should be ~400–550 cal, ~25–35g protein
+
+SNACK RULES (1–2 snacks per day, simple and grabbable):
+- Good snack options: apple + peanut butter, banana + almond butter, handful of almonds, hard boiled egg + cheese slice, cold cuts + cheese, rice cake + peanut butter, string cheese + fruit
+- Each snack ~150–300 cal, ~8–20g protein
+- Label snacks as "Snack 1" and "Snack 2"
+
+PROTEIN ROTATION — rotate these across the week so every protein appears at least once:
+- Chicken breast (lean, high protein — use in rice bowls, pasta)
+- Ground beef (burgers, taco bowls)
+- Steak (pan-seared, with potato or rice)
+- Ground turkey (pasta, rice bowl)
+
+RULES:
+- Vary meals throughout the week. No two consecutive days with the same dinner.
+- Each day must hit macro targets within ±10g per macro
+- Include healthy fats daily (avocado, olive oil, nuts, or cheese in at least one meal)
+- All meals simple enough to batch cook
+- Grocery list covers ALL 7 days with realistic quantities and amounts
+- Prep schedule: Sunday night preps Mon–Wed, Wednesday night preps Thu–Sat
+
+TODAY'S DATE: ${new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+
+Respond ONLY with a valid JSON object. No markdown. No explanation. No code fences. Exact structure:
+
+{
+  "weekLabel": "Week of June 2, 2025",
+  "days": [
+    {
+      "day": "Monday",
+      "type": "lift",
+      "meals": [
+        { "label": "Breakfast", "name": "3 Scrambled Eggs + 2 Slices Toast", "cal": 450, "protein": 28, "carbs": 38, "fat": 16 },
+        { "label": "Snack 1", "name": "Apple + 2 tbsp Peanut Butter", "cal": 230, "protein": 7, "carbs": 30, "fat": 10 },
+        { "label": "Lunch", "name": "Chicken Breast Rice Bowl with Broccoli & Avocado", "cal": 780, "protein": 62, "carbs": 95, "fat": 20 },
+        { "label": "Snack 2", "name": "Handful of Almonds + String Cheese", "cal": 240, "protein": 12, "carbs": 8, "fat": 18 },
+        { "label": "Dinner", "name": "Pan-Seared Steak with Sweet Potato & Spinach", "cal": 950, "protein": 72, "carbs": 124, "fat": 22 }
+      ],
+      "totalCal": 2650,
+      "totalProtein": 181,
+      "totalCarbs": 295,
+      "totalFat": 86
+    }
+  ],
+  "groceryList": {
+    "Proteins": ["2 lbs chicken breast", "1 lb 93% lean ground beef", "1 lb ground turkey", "1 lb sirloin steak", "1 pack deli turkey cold cuts", "12 large eggs"],
+    "Carbs": ["5 lbs white rice", "4 sweet potatoes", "1 loaf bread", "1 lb pasta"],
+    "Vegetables": ["2 heads broccoli", "5 oz baby spinach", "1 yellow onion"],
+    "Fruits": ["6 bananas", "4 apples", "1 pint blueberries"],
+    "Fats & Dairy": ["2 avocados", "4 oz feta cheese", "1 jar peanut butter", "1 bag almonds", "6 string cheese"],
+    "Pantry": ["olive oil", "hot sauce", "salt & pepper", "garlic powder"]
+  },
+  "prepSchedule": {
+    "Sunday Night": "Cook 4 cups dry white rice. Bake or pan-cook 1.5 lbs chicken breast. Roast 3 sweet potatoes. Hard boil 6 eggs. Wash and chop broccoli for Mon–Wed.",
+    "Wednesday Night": "Cook 3 cups dry white rice. Brown 1 lb ground turkey. Cook pasta for Thu–Fri. Sear steak day-of for best quality. Portion almonds and snacks into baggies for Thu–Sat."
+  }
+}`;
+
+let generatedData = null;
+
+const loadingMessages = [
+  "Stocking the pantry...",
+  "Calculating your macros...",
+  "Building the weekly calendar...",
+  "Finalizing your grocery list..."
+];
+
+async function generatePlan() {
+  const btn = document.getElementById('generateBtn');
+  const loading = document.getElementById('loading');
+  const loadingText = document.getElementById('loadingText');
+
+  btn.disabled = true;
+  loading.style.display = 'block';
+  document.getElementById('calendarContainer').innerHTML = '';
+  document.getElementById('groceryContainer').innerHTML = '';
+  document.getElementById('prepContainer').innerHTML = '';
+  document.getElementById('downloadContainer').innerHTML = '';
+
+  let mi = 0;
+  loadingText.textContent = loadingMessages[0];
+  const msgInterval = setInterval(() => {
+    mi = (mi + 1) % loadingMessages.length;
+    loadingText.textContent = loadingMessages[mi];
+  }, 2000);
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 6000,
+        messages: [{ role: "user", content: PROMPT }]
+      })
+    });
+
+    const data = await response.json();
+    clearInterval(msgInterval);
+    loading.style.display = 'none';
+
+    if (data.error) throw new Error(data.error.message);
+
+    const rawText = data.content.map(b => b.text || '').join('');
+    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('No JSON found in response');
+    generatedData = JSON.parse(jsonMatch[0]);
+
+    renderCalendar(generatedData);
+    renderGrocery(generatedData.groceryList);
+    renderPrep(generatedData.prepSchedule);
+    renderDownload();
+
+  } catch (err) {
+    clearInterval(msgInterval);
+    loading.style.display = 'none';
+    document.getElementById('calendarContainer').innerHTML = `
+      <div class="empty-state">
+        <div class="icon">⚠️</div>
+        <p>Something went wrong generating your plan. Please try again.</p>
+      </div>`;
+    console.error(err);
+  }
+
+  btn.disabled = false;
+}
+
+function renderCalendar(data) {
+  const container = document.getElementById('calendarContainer');
+
+  let html = `<div class="week-label">${data.weekLabel || ''}</div><div class="calendar-grid">`;
+
+  (data.days || []).forEach(day => {
+    const isLift = day.type === 'lift';
+    html += `<div class="day-card ${isLift ? 'lift-day' : 'rest-day'}">`;
+    html += `<div class="day-name">${day.day}</div>`;
+    html += `<div class="day-type-badge">${isLift ? '🏋️ Lift' : '😴 Rest'}</div>`;
+
+    (day.meals || []).forEach(meal => {
+      const isSnack = meal.label.toLowerCase().includes('snack');
+      html += `
+        <div class="meal-block${isSnack ? ' snack-block' : ''}">
+          <div class="meal-label">${meal.label}</div>
+          <div class="meal-name">${meal.name}</div>
+          <div class="meal-macros"><b>${meal.cal} cal</b> &nbsp;${meal.protein}P · ${meal.carbs}C · ${meal.fat}F</div>
+        </div>`;
+    });
+
+    html += `
+      <div class="day-totals">
+        <span><b>${day.totalCal}</b> cal</span>
+        <span><b>${day.totalProtein}g</b> P</span>
+        <span><b>${day.totalCarbs}g</b> C</span>
+        <span><b>${day.totalFat}g</b> F</span>
+      </div>
+    </div>`;
+  });
+
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function renderGrocery(list) {
+  if (!list) return;
+  const container = document.getElementById('groceryContainer');
+  let html = `<div class="section-card grocery"><h2>🛒 GROCERY LIST</h2><div class="grocery-grid">`;
+  Object.entries(list).forEach(([cat, items]) => {
+    html += `<div class="grocery-category"><h3>${cat}</h3>`;
+    (items || []).forEach(item => {
+      html += `<div class="grocery-item">${item}</div>`;
+    });
+    html += `</div>`;
+  });
+  html += '</div></div>';
+  container.innerHTML = html;
+}
+
+function renderPrep(schedule) {
+  if (!schedule) return;
+  const container = document.getElementById('prepContainer');
+  let html = `<div class="section-card prep"><h2>📋 PREP SCHEDULE</h2>`;
+  Object.entries(schedule).forEach(([day, tasks]) => {
+    html += `
+      <div class="prep-row">
+        <div class="prep-day">${day}</div>
+        <div class="prep-tasks">${tasks}</div>
+      </div>`;
+  });
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function renderDownload() {
+  const container = document.getElementById('downloadContainer');
+  container.innerHTML = `<button class="download-btn" onclick="downloadPlan()">⬇ DOWNLOAD THIS WEEK'S PLAN AS TEXT FILE</button>`;
+}
+
+function downloadPlan() {
+  if (!generatedData) return;
+  const d = generatedData;
+
+  let txt = `WEEKLY MEAL PREP PLAN\n`;
+  txt += `${d.weekLabel || ''}\n`;
+  txt += `Targets: ~2,650 cal | ~165–170g Protein | ~270–300g Carbs | ~70–80g Fat\n`;
+  txt += `${'='.repeat(62)}\n\n`;
+
+  (d.days || []).forEach(day => {
+    txt += `${day.day.toUpperCase()} — ${day.type === 'lift' ? '🏋️  LIFT DAY' : '😴  REST DAY'}\n`;
+    (day.meals || []).forEach(m => {
+      txt += `  [${m.label}] ${m.name}\n`;
+      txt += `           ${m.cal} cal | ${m.protein}g P | ${m.carbs}g C | ${m.fat}g F\n`;
+    });
+    txt += `  DAILY TOTAL: ${day.totalCal} cal | ${day.totalProtein}g P | ${day.totalCarbs}g C | ${day.totalFat}g F\n\n`;
+  });
+
+  txt += `${'='.repeat(62)}\nGROCERY LIST\n\n`;
+  if (d.groceryList) {
+    Object.entries(d.groceryList).forEach(([cat, items]) => {
+      txt += `${cat.toUpperCase()}:\n`;
+      (items || []).forEach(i => txt += `  • ${i}\n`);
+      txt += '\n';
+    });
+  }
+
+  txt += `${'='.repeat(62)}\nPREP SCHEDULE\n\n`;
+  if (d.prepSchedule) {
+    Object.entries(d.prepSchedule).forEach(([day, tasks]) => {
+      txt += `${day.toUpperCase()}:\n  ${tasks}\n\n`;
+    });
+  }
+
+  const blob = new Blob([txt], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const label = (d.weekLabel || 'Week').replace(/[^a-zA-Z0-9 ]/g, '').replace(/\s+/g, '_');
+  a.download = `MealPlan_${label}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
